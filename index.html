@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Z-Nexus | Anime & Community Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        :root {
+            --accent: #ff2e63;
+            --accent-glow: rgba(255, 46, 99, 0.4);
+            --bg-deep: #080a0f;
+            --card-bg: rgba(20, 25, 35, 0.8);
+            --text-main: #e0e6ed;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: 'Space Grotesk', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Efeito de background inspirado em Project Z */
+        .z-gradient {
+            position: fixed;
+            top: -10%;
+            right: -10%;
+            width: 300px;
+            height: 300px;
+            background: var(--accent);
+            filter: blur(150px);
+            opacity: 0.15;
+            z-index: -1;
+        }
+
+        /* Layout de Scroll */
+        .view-container {
+            height: 100vh;
+            overflow-y: auto;
+            padding-bottom: 90px;
+            scroll-behavior: smooth;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        /* Estilo Animes Online Grid */
+        .anime-card {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            aspect-ratio: 2/3;
+            background: #111;
+        }
+
+        .anime-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        .anime-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: var(--accent);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            z-index: 10;
+        }
+
+        .anime-rating {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            color: #ffb800;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .anime-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.95));
+            padding: 20px 10px 10px;
+            z-index: 5;
+        }
+
+        /* Navbar estilo Social App */
+        .nexus-nav {
+            background: rgba(10, 12, 18, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            height: 70px;
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #667;
+            font-size: 20px;
+            transition: 0.3s;
+        }
+
+        .nav-btn.active {
+            color: var(--accent);
+            filter: drop-shadow(0 0 8px var(--accent-glow));
+        }
+
+        .nav-btn span {
+            font-size: 10px;
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        .post-circle {
+            width: 50px;
+            height: 50px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 4px 15px var(--accent-glow);
+            transform: translateY(-15px);
+        }
+
+        /* Project Z Style Inputs */
+        .z-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px 16px;
+            width: 100%;
+            color: white;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .z-input:focus {
+            border-color: var(--accent);
+            background: rgba(255, 46, 99, 0.05);
+        }
+
+        .hidden { display: none !important; }
+
+        #toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #222;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 14px;
+            opacity: 0;
+            transition: 0.4s;
+            z-index: 1000;
+            border: 1px solid var(--accent);
+        }
+
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+
+    <div class="z-gradient"></div>
+    <div id="toast">Ação Concluída</div>
+
+    <div class="view-container no-scrollbar">
+
+        <!-- EXPLORAR (ANIME ONLINE STYLE) -->
+        <div id="view-explore" class="p-5">
+            <header class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold italic tracking-tighter">Z-NEXUS <span class="text-[#ff2e63]">TV</span></h1>
+                <div class="flex gap-4">
+                    <i class="fa-solid fa-magnifying-glass text-xl"></i>
+                    <i class="fa-solid fa-bell text-xl"></i>
+                </div>
+            </header>
+
+            <!-- Destaque Dinâmico -->
+            <div class="w-full h-52 rounded-2xl overflow-hidden relative mb-8 group cursor-pointer" onclick="showToast('Assistindo: One Piece')">
+                <img src="https://images.unsplash.com/photo-1541562232579-512a21360020?w=800" class="w-full h-full object-cover transition duration-700 group-hover:scale-110">
+                <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
+                <div class="absolute bottom-5 left-5 right-5">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="bg-red-600 text-white text-[9px] px-2 py-0.5 rounded font-bold uppercase tracking-wider">Em Alta</span>
+                        <span class="text-xs text-yellow-400 font-bold"><i class="fa-solid fa-star mr-1"></i>9.8</span>
+                    </div>
+                    <h2 class="text-2xl font-black uppercase tracking-tighter mb-1">One Piece: Egghead</h2>
+                    <p class="text-[11px] text-gray-300 font-medium line-clamp-1">A jornada de Luffy e os Chapéus de Palha continua na Ilha do Futuro!</p>
+                </div>
+            </div>
+
+            <!-- Grelha de Animes Populares -->
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-lg">Ranking de Popularidade</h3>
+                <span class="text-xs text-[#ff2e63] font-bold">Ver Tudo</span>
+            </div>
+            
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
+                <!-- Solo Leveling -->
+                <div class="anime-card" onclick="showToast('Iniciando Solo Leveling...')">
+                    <span class="anime-badge">EP 12</span>
+                    <div class="anime-rating"><i class="fa-solid fa-star"></i>9.5</div>
+                    <img src="https://images.unsplash.com/photo-1578632292335-df3abbb0d586?w=400" class="w-full h-full object-cover">
+                    <div class="anime-overlay">
+                        <p class="text-xs font-bold truncate">Solo Leveling</p>
+                        <p class="text-[9px] text-gray-400">Ação / Fantasia</p>
+                    </div>
+                </div>
+
+                <!-- Naruto Shippuden -->
+                <div class="anime-card" onclick="showToast('Iniciando Naruto...')">
+                    <span class="anime-badge">FULL</span>
+                    <div class="anime-rating"><i class="fa-solid fa-star"></i>9.2</div>
+                    <img src="https://images.unsplash.com/photo-1618336753974-aae8e04506aa?w=400" class="w-full h-full object-cover">
+                    <div class="anime-overlay">
+                        <p class="text-xs font-bold truncate">Naruto Shippuden</p>
+                        <p class="text-[9px] text-gray-400">Clássico / Ninja</p>
+                    </div>
+                </div>
+
+                <!-- Attack on Titan -->
+                <div class="anime-card" onclick="showToast('Iniciando Shingeki...')">
+                    <span class="anime-badge">FINAL</span>
+                    <div class="anime-rating"><i class="fa-solid fa-star"></i>9.9</div>
+                    <img src="https://images.unsplash.com/photo-1542332213-31f87348057f?w=400" class="w-full h-full object-cover">
+                    <div class="anime-overlay">
+                        <p class="text-xs font-bold truncate">Attack on Titan</p>
+                        <p class="text-[9px] text-gray-400">Drama / Mistério</p>
+                    </div>
+                </div>
+
+                <!-- Dragon Ball Super -->
+                <div class="anime-card" onclick="showToast('Iniciando Dragon Ball...')">
+                    <span class="anime-badge">EP 131</span>
+                    <div class="anime-rating"><i class="fa-solid fa-star"></i>8.9</div>
+                    <img src="https://images.unsplash.com/photo-1608889175123-8ee362201f81?w=400" class="w-full h-full object-cover">
+                    <div class="anime-overlay">
+                        <p class="text-xs font-bold truncate">Dragon Ball Super</p>
+                        <p class="text-[9px] text-gray-400">Luta / Sci-Fi</p>
+                    </div>
+                </div>
+
+                <!-- Demon Slayer -->
+                <div class="anime-card" onclick="showToast('Iniciando Demon Slayer...')">
+                    <span class="anime-badge">EP 08</span>
+                    <div class="anime-rating"><i class="fa-solid fa-star"></i>9.7</div>
+                    <img src="https://images.unsplash.com/photo-1614174124242-4b3656523295?w=400" class="w-full h-full object-cover">
+                    <div class="anime-overlay">
+                        <p class="text-xs font-bold truncate">Kimetsu no Yaiba</p>
+                        <p class="text-[9px] text-gray-400">Visual / Espada</p>
+                    </div>
+                </div>
+
+                <!-- Jujutsu Kaisen -->
+                <div class="anime-card" onclick="showToast('Iniciando Jujutsu...')">
+                    <span class="anime-badge">EP 23</span>
+                    <div class="anime-rating"><i class="fa-solid fa-star"></i>9.4</div>
+                    <img src="https://images.unsplash.com/photo-1560972550-aba3456b5564?w=400" class="w-full h-full object-cover">
+                    <div class="anime-overlay">
+                        <p class="text-xs font-bold truncate">Jujutsu Kaisen</p>
+                        <p class="text-[9px] text-gray-400">Sobrenatural</p>
+                    </div>
+                </div>
+                
+                <!-- Hunter x Hunter -->
+                <div class="anime-card" onclick="showToast('Iniciando HxH...')">
+                    <span class="anime-badge">EP 148</span>
+                    <div class="anime-rating"><i class="fa-solid fa-star"></i>9.6</div>
+                    <img src="https://images.unsplash.com/photo-1580477667995-2b94f01c9516?w=400" class="w-full h-full object-cover">
+                    <div class="anime-overlay">
+                        <p class="text-xs font-bold truncate">Hunter x Hunter</p>
+                        <p class="text-[9px] text-gray-400">Aventura</p>
+                    </div>
+                </div>
+
+                <!-- Bleach TYBW -->
+                <div class="anime-card" onclick="showToast('Iniciando Bleach...')">
+                    <span class="anime-badge">EP 26</span>
+                    <div class="anime-rating"><i class="fa-solid fa-star"></i>9.3</div>
+                    <img src="https://images.unsplash.com/photo-1620336655055-088d06e36bf0?w=400" class="w-full h-full object-cover">
+                    <div class="anime-overlay">
+                        <p class="text-xs font-bold truncate">Bleach: TYBW</p>
+                        <p class="text-[9px] text-gray-400">Shonen / Power</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Secção de Recomendados por Círculo -->
+            <div class="bg-[#1a1f2b] p-4 rounded-2xl mb-8 border border-[#ff2e63]/20">
+                <div class="flex items-center gap-3 mb-3">
+                    <i class="fa-solid fa-fire text-[#ff2e63]"></i>
+                    <h3 class="font-bold">Recomendação da Comunidade</h3>
+                </div>
+                <p class="text-xs text-gray-400 mb-4">Baseado nas discussões mais ativas nos círculos do Project Z.</p>
+                <div class="flex gap-4 overflow-x-auto no-scrollbar">
+                    <div class="min-w-[120px] text-center">
+                        <div class="w-full aspect-square rounded-xl bg-gray-800 mb-2 overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1541562232579-512a21360020?w=200" class="w-full h-full object-cover">
+                        </div>
+                        <p class="text-[10px] font-bold truncate">Death Note</p>
+                    </div>
+                    <div class="min-w-[120px] text-center">
+                        <div class="w-full aspect-square rounded-xl bg-gray-800 mb-2 overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1560972550-aba3456b5564?w=200" class="w-full h-full object-cover">
+                        </div>
+                        <p class="text-[10px] font-bold truncate">Blue Lock</p>
+                    </div>
+                    <div class="min-w-[120px] text-center">
+                        <div class="w-full aspect-square rounded-xl bg-gray-800 mb-2 overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1578632292335-df3abbb0d586?w=200" class="w-full h-full object-cover">
+                        </div>
+                        <p class="text-[10px] font-bold truncate">Spy x Family</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COMUNIDADE (PROJECT Z STYLE) -->
+        <div id="view-social" class="hidden p-5">
+            <h1 class="text-2xl font-bold mb-6">Círculos <span class="text-[#ff2e63] text-sm">Online</span></h1>
+            
+            <!-- Feed da Comunidade -->
+            <div id="news-feed" class="space-y-4">
+                <div class="animate-pulse flex flex-col gap-4">
+                    <div class="h-20 bg-white/5 rounded-xl"></div>
+                    <div class="h-20 bg-white/5 rounded-xl"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- POSTAR -->
+        <div id="view-post" class="hidden p-8">
+            <h1 class="text-2xl font-bold mb-2">Novo <span class="text-[#ff2e63]">Círculo</span></h1>
+            <p class="text-gray-500 text-sm mb-8">Partilha um novo anime ou teoria com a comunidade.</p>
+            
+            <div class="space-y-5">
+                <input type="text" id="post-title" placeholder="Nome do Anime/Tópico" class="z-input">
+                <textarea id="post-content" rows="5" placeholder="O que tens em mente?" class="z-input resize-none"></textarea>
+                <select id="post-tag" class="z-input">
+                    <option value="ANIME">RECOMENDAÇÃO</option>
+                    <option value="TEORIA">TEORIA/DISCUSSÃO</option>
+                    <option value="NEWS">NOTÍCIA</option>
+                </select>
+                <button onclick="submitPost()" id="submit-btn" class="w-full py-4 bg-[#ff2e63] text-white font-bold rounded-xl shadow-lg shadow-[#ff2e63]/20">
+                    PUBLICAR NO HUB
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- NAVBAR INSPIRADA EM APPS SOCIAIS -->
+    <nav class="nexus-nav">
+        <div onclick="changeView('explore')" id="nav-explore" class="nav-btn active">
+            <i class="fa-solid fa-clapperboard"></i>
+            <span>Explorar</span>
+        </div>
+        <div onclick="changeView('social')" id="nav-social" class="nav-btn">
+            <i class="fa-solid fa-users-viewfinder"></i>
+            <span>Círculos</span>
+        </div>
+        <div onclick="changeView('post')" id="nav-post" class="post-circle">
+            <i class="fa-solid fa-plus text-2xl"></i>
+        </div>
+        <div class="nav-btn" onclick="showToast('Em breve: Favoritos')">
+            <i class="fa-solid fa-heart"></i>
+            <span>Favoritos</span>
+        </div>
+        <div class="nav-btn" onclick="showToast('Acedendo Perfil...')">
+            <i class="fa-solid fa-user-astronaut"></i>
+            <span>Perfil</span>
+        </div>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'z-nexus-v3';
+        
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let currentUser = null;
+        const collectionPath = ['artifacts', appId, 'public', 'data', 'circles'];
+
+        // Auth
+        signInAnonymously(auth);
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if(user) initFeed();
+        });
+
+        // Postar
+        window.submitPost = async () => {
+            if(!currentUser) return showToast("ERRO: ACESSO NEGADO");
+            
+            const title = document.getElementById('post-title').value;
+            const content = document.getElementById('post-content').value;
+            const tag = document.getElementById('post-tag').value;
+            const btn = document.getElementById('submit-btn');
+
+            if(!title || !content) return showToast("PREENCHE OS CAMPOS");
+
+            try {
+                btn.disabled = true;
+                btn.innerText = "A ENVIAR...";
+                await addDoc(collection(db, ...collectionPath), {
+                    title, content, tag,
+                    author: "Membro_" + currentUser.uid.slice(-4),
+                    createdAt: Date.now()
+                });
+                showToast("PUBLICADO NO CÍRCULO!");
+                document.getElementById('post-title').value = '';
+                document.getElementById('post-content').value = '';
+                changeView('social');
+            } catch(e) { showToast("ERRO AO PUBLICAR"); }
+            finally { btn.disabled = false; btn.innerText = "PUBLICAR NO HUB"; }
+        };
+
+        // Feed em Tempo Real
+        function initFeed() {
+            onSnapshot(collection(db, ...collectionPath), (snap) => {
+                const feed = document.getElementById('news-feed');
+                feed.innerHTML = '';
+                
+                const docs = snap.docs.map(d => ({id: d.id, ...d.data()}))
+                                .sort((a,b) => b.createdAt - a.createdAt);
+
+                docs.forEach(doc => {
+                    const card = document.createElement('div');
+                    card.className = "bg-[#1a1f2b] p-4 rounded-2xl border border-white/5";
+                    card.innerHTML = `
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#ff2e63] to-purple-500"></div>
+                            <div>
+                                <p class="text-xs font-bold">${doc.author}</p>
+                                <p class="text-[9px] text-[#ff2e63] font-mono">${doc.tag}</p>
+                            </div>
+                        </div>
+                        <h4 class="font-bold text-sm mb-1">${doc.title}</h4>
+                        <p class="text-xs text-gray-400 line-clamp-3">${doc.content}</p>
+                        <div class="mt-4 flex gap-4 text-gray-500 text-xs">
+                            <span><i class="fa-regular fa-heart"></i> 0</span>
+                            <span><i class="fa-regular fa-comment"></i> 0</span>
+                        </div>
+                    `;
+                    feed.appendChild(card);
+                });
+            });
+        }
+    </script>
+
+    <script>
+        function changeView(id) {
+            ['explore', 'social', 'post'].forEach(v => {
+                document.getElementById('view-' + v).classList.add('hidden');
+                document.getElementById('nav-' + v)?.classList.remove('active');
+            });
+            document.getElementById('view-' + id).classList.remove('hidden');
+            document.getElementById('nav-' + id)?.classList.add('active');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
